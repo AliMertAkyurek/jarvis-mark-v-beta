@@ -1,0 +1,21 @@
+assistant:
+  auto_morning_briefing: false
+  persona_mode: centilmen
+  proactive_enabled: true
+  wake_word_enabled: true
+finance:
+  alert_threshold_pct: 3.0
+models:
+  cloud:
+    model_name: gemini-2.5-flash
+persona:
+  mode: centilmen
+  proactive_enabled: true
+  work_interval_min: 90
+ui:
+  theme: classic
+voice:
+  tts:
+    dsp_mode: jarvis_cinema
+    tts_enabled: true
+    voice_name: jarvis-local-piper
