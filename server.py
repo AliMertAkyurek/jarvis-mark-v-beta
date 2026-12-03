@@ -225,8 +225,34 @@ def is_internet_available(timeout: float = 1.0) -> bool:
 
 
 class JarvisHUDHandler(BaseHTTPRequestHandler):
+    _LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
     def log_message(self, format, *args):
         pass
+
+    def _is_trusted_local_request(self, is_post: bool = False) -> bool:
+        """Harici web sitelerinden gelen CSRF ve DNS rebinding isteklerini engeller."""
+        from urllib.parse import urlparse
+
+        host_hdr = (self.headers.get("Host") or "").strip()
+        if host_hdr:
+            parsed_host = urlparse(f"http://{host_hdr}").hostname or ""
+            if parsed_host.lower() not in self._LOCAL_HOSTS:
+                return False
+
+        origin = (self.headers.get("Origin") or "").strip()
+        if origin:
+            parsed_origin = urlparse(origin)
+            origin_host = (parsed_origin.hostname or "").lower()
+            if parsed_origin.scheme not in ("http", "https") or origin_host not in self._LOCAL_HOSTS:
+                return False
+
+        if is_post:
+            fetch_site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+            if fetch_site == "cross-site":
+                return False
+
+        return True
 
     def _send_json(self, data: dict, status_code: int = 200):
         body = json.dumps(data, ensure_ascii=False).encode("utf-8")
@@ -237,7 +263,17 @@ class JarvisHUDHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_OPTIONS(self):
+        if not self._is_trusted_local_request(is_post=True):
+            self._send_json({"status": "FORBIDDEN", "message": "Harici kaynak erişimi reddedildi."}, status_code=403)
+            return
+        self.send_response(204)
+        self.end_headers()
+
     def do_GET(self):
+        if not self._is_trusted_local_request(is_post=False):
+            self._send_json({"status": "FORBIDDEN", "message": "Yalnızca yerel (localhost) erişime izin verilir."}, status_code=403)
+            return
         _on_client_ping()
         if self.path == "/api/ping":
             self._send_json({"status": "PONG"})
@@ -599,6 +635,9 @@ class JarvisHUDHandler(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def do_POST(self):
+        if not self._is_trusted_local_request(is_post=True):
+            self._send_json({"status": "FORBIDDEN", "message": "Harici kaynak POST isteği engellendi."}, status_code=403)
+            return
         _on_client_ping()
         length = int(self.headers.get("Content-Length", 0))
         if length > 18 * 1024 * 1024:
@@ -1368,7 +1407,6 @@ class JarvisHUDHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "text/event-stream; charset=utf-8")
             self.send_header("Cache-Control", "no-cache")
             self.send_header("Connection", "close")
-            self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
             self.close_connection = True
 

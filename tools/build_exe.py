@@ -189,9 +189,15 @@ namespace JarvisLauncher
     cs_file = BASE_DIR / "tools" / "_jarvis_launcher.cs"
     cs_file.write_text(cs_code.strip(), encoding="utf-8-sig")
 
-    csc_path = Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe")
-    if not csc_path.exists():
-        raise FileNotFoundError(f"C# derleyicisi bulunamadı: {csc_path}")
+    csc_candidates = [
+        Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"),
+        Path(r"C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe"),
+    ]
+    csc_path = next((p for p in csc_candidates if p.exists()), None)
+    if not csc_path:
+        raise FileNotFoundError(
+            "C# derleyicisi (csc.exe) bulunamadı. Uygulamayı yine de run.bat ile başlatabilirsiniz."
+        )
 
     cmd = [
         str(csc_path),

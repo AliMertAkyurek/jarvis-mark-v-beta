@@ -8,16 +8,27 @@ echo   J.A.R.V.I.S. MARK V (v0.1.0-beta) - Hizli Kurulum
 echo ========================================================
 echo.
 
-where python >nul 2>&1
-if errorlevel 1 (
-    echo [HATA] Python bulunamadi. Lutfen Python 3.10+ kurun: https://www.python.org/downloads/
+set "PY_CMD="
+py -3 -c "import sys; assert sys.version_info >= (3, 10)" >nul 2>&1
+if not errorlevel 1 (
+    set "PY_CMD=py -3"
+) else (
+    python -c "import sys; assert sys.version_info >= (3, 10)" >nul 2>&1
+    if not errorlevel 1 (
+        set "PY_CMD=python"
+    )
+)
+
+if "%PY_CMD%"=="" (
+    echo [HATA] Python 3.10 veya uzeri bulunamadi.
+    echo Lutfen kurun ^(PATH ekleme secenegini isaretleyin^): https://www.python.org/downloads/
     pause
     exit /b 1
 )
 
 if not exist ".venv\Scripts\python.exe" (
     echo [1/4] Sanal ortam ^(.venv^) olusturuluyor...
-    python -m venv .venv
+    %PY_CMD% -m venv .venv
     if errorlevel 1 (
         echo [HATA] Sanal ortam olusturulamadi.
         pause
@@ -31,7 +42,7 @@ echo [2/4] Paketler kuruluyor ^(bu islem ilk seferde birkac dakika surebilir^)..
 ".venv\Scripts\python.exe" -m pip install --upgrade pip
 ".venv\Scripts\python.exe" -m pip install -r requirements.txt
 if errorlevel 1 (
-    echo [UYARI] Bazi paketler kurulamadi. Hata satirlarini kontrol edin.
+    echo [UYARI] Bazi opsiyonel paketler kurulamadi. Temel arayuz yine de calisabilir; hata satirlarini kontrol edin.
 )
 
 if not exist ".env" (
@@ -43,6 +54,9 @@ if not exist ".env" (
 
 echo [4/4] Tasinabilir Jarvis.exe baslaticisi derleniyor...
 ".venv\Scripts\python.exe" tools\build_exe.py
+if errorlevel 1 (
+    echo [BILGI] Jarvis.exe derlenemedi; uygulamayi run.bat ile dogrudan baslatabilirsiniz.
+)
 
 echo.
 echo ========================================================

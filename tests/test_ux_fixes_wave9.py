@@ -297,6 +297,64 @@ class TestUxFixesWave9(unittest.TestCase):
         finally:
             bridge.cleanup()
 
+    def test_06_server_blocks_cross_origin_csrf_and_dns_rebinding(self):
+        import threading
+        import urllib.error
+        import urllib.request
+        from http.server import ThreadingHTTPServer
+        from server import JarvisHUDHandler
+
+        test_port = 8794
+        ThreadingHTTPServer.allow_reuse_address = True
+        httpd = ThreadingHTTPServer(("127.0.0.1", test_port), JarvisHUDHandler)
+        th = threading.Thread(target=httpd.serve_forever, daemon=True)
+        th.start()
+        base = f"http://127.0.0.1:{test_port}"
+        try:
+            # 1. Yerel istek (Origin yok / localhost) 200 dönmeli
+            with urllib.request.urlopen(f"{base}/api/ping", timeout=3) as resp:
+                self.assertEqual(resp.status, 200)
+
+            req_local_post = urllib.request.Request(
+                f"{base}/api/ping",
+                data=b"{}",
+                headers={"Content-Type": "application/json", "Origin": f"http://127.0.0.1:{test_port}"},
+            )
+            with urllib.request.urlopen(req_local_post, timeout=3) as resp:
+                self.assertEqual(resp.status, 200)
+
+            # 2. Harici site Origin başlığı ile POST -> 403 engellenmeli (CSRF koruması)
+            req_evil_origin = urllib.request.Request(
+                f"{base}/api/command",
+                data=json.dumps({"text": "saat kaç"}).encode("utf-8"),
+                headers={"Content-Type": "text/plain", "Origin": "https://evil.example"},
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx1:
+                urllib.request.urlopen(req_evil_origin, timeout=3)
+            self.assertEqual(ctx1.exception.code, 403)
+
+            # 3. Sec-Fetch-Site: cross-site ile POST -> 403 engellenmeli
+            req_cross_site = urllib.request.Request(
+                f"{base}/api/command",
+                data=json.dumps({"text": "saat kaç"}).encode("utf-8"),
+                headers={"Content-Type": "text/plain", "Sec-Fetch-Site": "cross-site"},
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx2:
+                urllib.request.urlopen(req_cross_site, timeout=3)
+            self.assertEqual(ctx2.exception.code, 403)
+
+            # 4. Sahte Host başlığı (DNS rebinding) -> 403 engellenmeli
+            req_rebind = urllib.request.Request(
+                f"{base}/api/ping",
+                headers={"Host": "evil.example:8765"},
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx3:
+                urllib.request.urlopen(req_rebind, timeout=3)
+            self.assertEqual(ctx3.exception.code, 403)
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()

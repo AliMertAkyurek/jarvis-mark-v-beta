@@ -8,6 +8,8 @@
 **J.A.R.V.I.S. Mark V**, Iron Man'deki J.A.R.V.I.S. deneyimini Windows masaüstüne taşıyan; 7/24 sesli uyandırma (`Hey Jarvis`), Mark VII Holografik HUD arayüzü, gerçek zamanlı ses DSP zinciri, ekran/kamera görsel analizi, STEM/akademik çözüm araçları, çoklu yapay zeka konseyi ve 3 seviyeli kod-düzeyi güvenlik duvarı (Guardrails) sunan Türkçe yapay zeka asistanıdır.
 
 > **Beta Notu:** Bu sürüm `v0.1.0-beta` önizleme sürümüdür. Çekirdek sesli kontrol, HUD ve güvenlik mimarisi kararlıdır; API kotaları ve bazı opsiyonel donanım özellikleri (kamera/mikrofon izinleri, BtcTurk/Gmail/Telegram bağlantıları) kullanıcının yerel ortamına bağlıdır.
+>
+> **Ticari Olmayan Proje Bildirimi:** Bu yazılım, Iron Man evrenindeki J.A.R.V.I.S. konseptinden esinlenilerek geliştirilmiş tamamen ücretsiz, ticari olmayan, kişisel ve eğitim amaçlı açık kaynaklı bir projedir. Marvel / Disney ile herhangi bir resmi bağı yoktur.
 
 ---
 
@@ -45,8 +47,8 @@
 
 1. **Depoyu indirin:**
    ```bash
-   git clone https://github.com/<KULLANICI_ADINIZ>/JARVIS_MARK_V.git
-   cd JARVIS_MARK_V
+   git clone https://github.com/AliMertAkyurek/J.A.R.V.I.S.-Mark-V---Holografik-Masa-st--Yapay-Zeka-Asistan---Beta-.git
+   cd J.A.R.V.I.S.-Mark-V---Holografik-Masa-st--Yapay-Zeka-Asistan---Beta-
    ```
 
 2. **Tek tıkla kurun:**
